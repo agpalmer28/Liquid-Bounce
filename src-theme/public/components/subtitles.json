@@ -1,0 +1,14 @@
+{
+  "name": "Subtitles",
+  "enabled": false,
+  "singleton": true,
+  "alignment": {
+    "horizontalAlignment": "Right",
+    "horizontalOffset": 15,
+    "verticalAlignment": "Bottom",
+    "verticalOffset": 15
+  },
+  "tweaks": [
+    "DISABLE_SUBTITLES_HUD"
+  ]
+}

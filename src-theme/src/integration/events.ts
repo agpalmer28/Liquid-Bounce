@@ -7,10 +7,9 @@ import type {
     Proxy,
     Screen,
     Server,
-    Session, Setting,
+    Session, Setting, SoundListenerTransform, SubtitlesHudEntry,
     TextComponent,
 } from "./types";
-
 
 
 export interface EventMap {
@@ -56,6 +55,7 @@ export interface EventMap {
     subtitle: TitleEventSubtitle;
     titleFade: TitleEventFade;
     clearTitle: TitleEventClear;
+    subtitlesHudEntries: SubtitlesHudEntriesEvent;
 
     //GameEvents.kt
     key: KeyEvent;
@@ -259,6 +259,11 @@ export interface TitleEventFade {
 
 export interface TitleEventClear {
     reset: boolean;
+}
+
+export interface SubtitlesHudEntriesEvent {
+    soundListenerTransform: SoundListenerTransform;
+    audibleEntries: SubtitlesHudEntry[];
 }
 
 export interface VirtualScreenEvent {
