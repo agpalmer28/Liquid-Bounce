@@ -31,12 +31,8 @@ class ChooseListValue<T : NamedChoice>(
     name: String,
     aliases: List<String> = emptyList(),
     defaultValue: T,
-    @Exclude val choices: Set<T>
+    @Exclude val choices: Set<T>,
 ) : Value<T>(name, aliases, defaultValue, ValueType.CHOOSE) {
-
-    init {
-        require(defaultValue in choices) { "default value must be in [${choices}]" }
-    }
 
     override fun deserializeFrom(gson: Gson, element: JsonElement) {
         val name = element.asString
@@ -68,6 +64,10 @@ interface NamedChoice {
     val choiceName: String
 
     companion object {
+        @JvmField
+        val ORDER_BY_NAME: Comparator<NamedChoice> =
+            Comparator.comparing({ it.choiceName }, String.CASE_INSENSITIVE_ORDER)
+
         inline fun <reified T> makeLookupTable(): SortedMap<String, T> where T : NamedChoice, T : Enum<T> =
             T::class.java.enumConstants.associateByTo(
                 Object2ObjectRBTreeMap<String, T>(String.CASE_INSENSITIVE_ORDER)

@@ -18,8 +18,13 @@
  */
 package net.ccbluex.liquidbounce.render
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+import com.google.common.collect.BiMap
+import com.google.common.collect.HashBiMap
 import net.ccbluex.liquidbounce.api.core.AsyncLazy
+import net.ccbluex.liquidbounce.config.types.nesting.Configurable
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleClickGui
+import net.ccbluex.liquidbounce.render.FontManager.addFontFace
+import net.ccbluex.liquidbounce.render.FontManager.fontFaces
 import net.ccbluex.liquidbounce.render.engine.font.FontGlyphPageManager
 import net.ccbluex.liquidbounce.utils.client.logger
 import net.ccbluex.liquidbounce.utils.client.mc
@@ -34,6 +39,12 @@ import java.io.InputStream
 
 object FontManager {
 
+    /**
+     * Creates a font value. The choices will be sync with [fontFaces].
+     */
+    fun Configurable.font(name: String, default: FontFace = COMMON_FONT) =
+        enumChoice(name, default, fontFaces.values).doNotIncludeAlways()
+
     private val STYLES = intArrayOf(
         Font.PLAIN,
         Font.BOLD,
@@ -47,14 +58,14 @@ object FontManager {
     private val COMMON_FONT by AsyncLazy {
         runCatching {
             when (Util.getPlatform()) {
-                WINDOWS -> systemFont("Segoe UI")
-                OSX -> systemFont("Helvetica")
-                LINUX -> systemFont("DejaVu Sans")
-                else -> systemFont("Arial")
+                WINDOWS -> queueSystemFont("Segoe UI")
+                OSX -> queueSystemFont("Helvetica")
+                LINUX -> queueSystemFont("DejaVu Sans")
+                else -> queueSystemFont("Arial")
             }
         }.onFailure { throwable ->
             logger.error("Failed to load common font.", throwable)
-        }.getOrNull() ?: systemFont("Arial")
+        }.getOrNull() ?: queueSystemFont("Arial")
     }
 
     /**
@@ -63,9 +74,9 @@ object FontManager {
     private val CJK_FONT by AsyncLazy {
         runCatching {
             when (Util.getPlatform()) {
-                WINDOWS -> systemFont("Microsoft YaHei")
-                OSX -> systemFont("PingFang SC")
-                LINUX -> systemFont("Noto Sans CJK")
+                WINDOWS -> queueSystemFont("Microsoft YaHei")
+                OSX -> queueSystemFont("PingFang SC")
+                LINUX -> queueSystemFont("Noto Sans CJK")
                 else -> null // No default CJK font available
             }
         }.onFailure { throwable ->
@@ -75,22 +86,23 @@ object FontManager {
 
     /**
      * All font faces that are known to the font manager.
+     *
+     * Use [BiMap] because the [BiMap.values] is [Set]. It's not allowed to add same font.
+     *
+     * Note: always add with [addFontFace]!
      */
-    internal val fontFaces = Object2ObjectOpenHashMap<String, FontFace>(8).apply {
-        put(COMMON_FONT.name, COMMON_FONT)
-    }
+    internal val fontFaces: BiMap<String, FontFace>
+        field = HashBiMap.create<String, FontFace>()
 
     private fun addFontFace(fontFace: FontFace) = mc.execute {
         fontFaces[fontFace.name] = fontFace
+        ModuleClickGui.reload()
     }
 
     /**
-     * The active font renderer that all text rendering will be based on.
-     *
-     * TODO: Replaces this with Module-based Font Selection
+     * Returns the font by the given name.
      */
-    val FONT_RENDERER
-        get() = (fontFace("Inter Regular") ?: COMMON_FONT).renderer
+    internal fun fontFace(name: String) = fontFaces[name]
 
     /**
      * Since our font renderer does not support dynamic font size changes,
@@ -105,33 +117,29 @@ object FontManager {
     val glyphManager: FontGlyphPageManager
         get() = requireNotNull(_glyphManager) { "Glyph manager was not initialized yet!" }
 
-    /**
-     * Returns the font by the given name.
-     */
-    fun fontFace(name: String) = fontFaces[name]
-
     internal fun createGlyphManager() {
         _glyphManager = FontGlyphPageManager(
             baseFonts = fontFaces.values,
             additionalFonts = setOfNotNull(CJK_FONT)
+            // TODO: CJK and COMMON is now base instead of additional (queueSystemFont)
         )
     }
 
-    internal suspend fun queueFontFromFile(file: File) {
-        try {
+    suspend fun queueFontFromFile(file: File): FontFace? {
+        return try {
             if (!file.exists()) {
                 logger.warn("Font file ${file.absolutePath} does not exist.")
-                return
+                return null
             }
 
             if (file.extension.equals("ttf", ignoreCase = true)) {
                 logger.warn("Font file ${file.absolutePath} is not a TrueType font.")
-                return
+                return null
             }
 
             if (fontFaces.values.any { it.file == file }) {
                 logger.warn("Font file ${file.absolutePath} is already loaded.")
-                return
+                return null
             }
 
             val font = file.createFont().deriveFont(DEFAULT_FONT_SIZE)
@@ -141,20 +149,21 @@ object FontManager {
             val fontFace = FontFace(font.name, DEFAULT_FONT_SIZE, file)
             // In this case, we have only one style available, which is the plain style.
             fontFace.fillStyle(font, Font.PLAIN)
-            addFontFace(fontFace)
+            fontFace.also(::addFontFace)
         } catch (e: Exception) {
             logger.warn("Failed to load font from file ${file.absolutePath}", e)
+            null
         }
     }
 
-    suspend fun queueFontFromStream(stream: InputStream) {
+    suspend fun queueFontFromStream(stream: InputStream): FontFace {
         val font = stream.createFont().deriveFont(DEFAULT_FONT_SIZE)
         val fontFace = FontFace(font.name, DEFAULT_FONT_SIZE, file = null)
         fontFace.fillStyle(font, Font.PLAIN)
-        addFontFace(fontFace)
+        return fontFace.also(::addFontFace)
     }
 
-    private suspend fun systemFont(name: String): FontFace {
+    suspend fun queueSystemFont(name: String): FontFace {
         val fontFace = FontFace(name, DEFAULT_FONT_SIZE)
 
         STYLES.forEach { style ->
@@ -162,7 +171,7 @@ object FontManager {
             fontFace.fillStyle(font, style)
         }
 
-        return fontFace
+        return fontFace.also(::addFontFace)
     }
 
 }
