@@ -133,7 +133,7 @@ object ModuleRichPresence : ClientModule("RichPresence", ModuleCategories.CLIENT
     }
 
     @Suppress("unused")
-    val updateCycle = tickHandler(Dispatchers.IO) {
+    val updateCycle = tickHandler(dispatcher = Dispatchers.IO) {
         waitTicks(20)
 
         if (enabled) {

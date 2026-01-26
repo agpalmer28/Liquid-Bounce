@@ -146,7 +146,6 @@ object PacketQueueManager : EventListener {
                 flush(origin)
                 return@handler
             }
-
         }
 
         event.cancelEvent()
@@ -208,22 +207,20 @@ object PacketQueueManager : EventListener {
         // Take all packets until the counter of move packets reaches count and send them
         var counter = 0
 
-        with(packetQueue.iterator()) {
-            while (hasNext()) {
-                val snapshot = next()
-                val packet = snapshot.packet
+        var snapshot = packetQueue.poll()
+        while (snapshot != null) {
+            val packet = snapshot.packet
 
-                if (packet is ServerboundMovePlayerPacket && packet.hasPos) {
-                    counter += 1
-                }
-
-                flushSnapshot(snapshot)
-                remove()
-
-                if (counter >= count) {
-                    break
-                }
+            if (packet is ServerboundMovePlayerPacket && packet.hasPos) {
+                counter += 1
             }
+
+            flushSnapshot(snapshot)
+
+            if (counter >= count) {
+                break
+            }
+            snapshot = packetQueue.poll()
         }
     }
 

@@ -69,11 +69,11 @@ object ModuleFakeLag : ClientModule("FakeLag", ModuleCategories.COMBAT) {
     ) : NamedChoice {
         ENTITY_INTERACT("EntityInteract", {
             it is ServerboundInteractPacket
-            || it is ServerboundSwingPacket
+                || it is ServerboundSwingPacket
         }),
         BLOCK_INTERACT("BlockInteract", {
             it is ServerboundUseItemOnPacket
-            || it is ServerboundSignUpdatePacket
+                || it is ServerboundSignUpdatePacket
         }),
         ACTION("Action", {
             it is ServerboundPlayerActionPacket

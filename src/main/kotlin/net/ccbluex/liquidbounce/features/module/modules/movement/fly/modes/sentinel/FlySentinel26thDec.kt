@@ -81,9 +81,7 @@ internal object FlySentinel26thDec : Choice("Sentinel26thDec") {
 
         Timer.requestTimerSpeed(1.0f, Priority.IMPORTANT_FOR_USAGE_1, ModuleFly)
 
-        PacketQueueManager.flush {
-            true
-        }
+        PacketQueueManager.flush { true }
     }
 
     val repeatable = tickHandler {
@@ -142,8 +140,12 @@ internal object FlySentinel26thDec : Choice("Sentinel26thDec") {
         var motionY = 0.0
 
         while (y > 0) {
-            network.send(ServerboundMovePlayerPacket.Pos(player.x, player.y + y, player.z,
-                y == 4.0, player.horizontalCollision))
+            network.send(
+                ServerboundMovePlayerPacket.Pos(
+                    player.x, player.y + y, player.z,
+                    y == 4.0, player.horizontalCollision
+                )
+            )
 
             y += motionY
 
@@ -151,8 +153,12 @@ internal object FlySentinel26thDec : Choice("Sentinel26thDec") {
             motionY *= 0.98
         }
 
-        network.send(ServerboundMovePlayerPacket.Pos(player.x, player.y, player.z, true,
-            player.horizontalCollision))
+        network.send(
+            ServerboundMovePlayerPacket.Pos(
+                player.x, player.y, player.z, true,
+                player.horizontalCollision
+            )
+        )
     }
 
     @Suppress("unused")
